@@ -463,7 +463,7 @@ export class KTDataTable<T extends KTDataTableDataInterface>
 		}
 
 		this._searchHandler.attach(
-			this._tableId(),
+			this._tableIds(),
 			this.getState().search,
 			this._config.search?.delay ?? DEFAULT_SEARCH_DELAY,
 			(query) => this.search(query),
@@ -731,16 +731,12 @@ export class KTDataTable<T extends KTDataTableDataInterface>
 		);
 	}
 
-	private _tableId(): string {
-		const tableIdAttr = this._tableElement?.getAttribute('id');
-		if (tableIdAttr) {
-			return tableIdAttr;
-		}
-		const rootIdAttr = this._element?.getAttribute('id');
-		if (rootIdAttr) {
-			return rootIdAttr;
-		}
-		return '';
+	// A search box may target the <table> id (1.2.6+) or the root id (1.2.4 and earlier).
+	private _tableIds(): string[] {
+		return [
+			this._tableElement?.getAttribute('id'),
+			this._element?.getAttribute('id'),
+		].filter((id): id is string => !!id);
 	}
 
 	/**
@@ -762,7 +758,7 @@ export class KTDataTable<T extends KTDataTableDataInterface>
 		this._cleanupCallbacks.forEach((cleanup) => cleanup());
 		this._cleanupCallbacks = [];
 
-		this._searchHandler.detach(this._tableId());
+		this._searchHandler.detach();
 
 		if (this._sizeElement && this._sizeElement.onchange) {
 			this._sizeElement.onchange = null;

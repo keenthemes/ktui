@@ -370,4 +370,64 @@ describe('KTDataTable _finalize and config edge cases', () => {
 			dt.dispose();
 		});
 	});
+
+	// 1.2.4 bound a box targeting the root id; 1.2.6 switched to the <table> id. Both must work.
+	describe('search box lookup', () => {
+		beforeEach(() => {
+			vi.useFakeTimers();
+		});
+
+		afterEach(() => {
+			vi.useRealTimers();
+		});
+
+		async function createSearchableDatatable(boxTargets: string[]) {
+			const container = document.createElement('div');
+			container.innerHTML =
+				boxTargets
+					.map((id) => `<input data-kt-datatable-search="#${id}" />`)
+					.join('') +
+				createLocalTableHtml({ id: 'root_id' }).replace(
+					'<table data-kt-datatable-table="true">',
+					'<table data-kt-datatable-table="true" id="table_id">',
+				);
+			document.body.appendChild(container);
+			const root = container.querySelector(
+				'[data-kt-datatable]',
+			) as HTMLElement;
+			const boxes = Array.from(container.querySelectorAll('input'));
+			const dt = new KTDataTable(root);
+			await vi.runAllTimersAsync();
+			return { root, boxes, dt };
+		}
+
+		async function typeInto(box: HTMLInputElement, value: string) {
+			box.value = value;
+			box.dispatchEvent(new Event('keyup'));
+			await vi.runAllTimersAsync();
+		}
+
+		it.each(['root_id', 'table_id'])(
+			'filters from a box targeting #%s',
+			async (target) => {
+				const { root, boxes, dt } = await createSearchableDatatable([target]);
+				await typeInto(boxes[0], 'Bob');
+				expect(dt.getState().search).toBe('Bob');
+				expect(root.querySelector('tbody')?.textContent).not.toContain('Alice');
+				dt.dispose();
+			},
+		);
+
+		it('binds only the table-id box when both ids have one', async () => {
+			const {
+				boxes: [rootBox, tableBox],
+				dt,
+			} = await createSearchableDatatable(['root_id', 'table_id']);
+			await typeInto(rootBox, 'Alice');
+			expect(dt.getState().search).not.toBe('Alice');
+			await typeInto(tableBox, 'Bob');
+			expect(dt.getState().search).toBe('Bob');
+			dt.dispose();
+		});
+	});
 });
