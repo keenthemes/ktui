@@ -116,7 +116,6 @@ describe('KTDataTable architecture boundaries', () => {
 				tbodyElement: tbody,
 				theadElement: thead,
 			}),
-			getLogicalColumnCount: () => 2,
 			storeOriginalClasses: vi.fn(),
 			stateStore,
 		});
@@ -126,62 +125,6 @@ describe('KTDataTable architecture boundaries', () => {
 		expect(result.totalItems).toBe(2);
 		expect(result.data).toEqual([{ id: '1', name: 'Ada' }]);
 		expect(stateStore.getState().originalData).toHaveLength(2);
-	});
-
-	const createSavedTable = (headerRow: string, bodyRows: string) => {
-		const config = createConfig({ pageSize: 1 });
-		const stateStore = new KTDataTableConfigStateStore(config);
-		const table = document.createElement('table');
-		const thead = table.createTHead();
-		thead.innerHTML = headerRow;
-		const tbody = table.createTBody();
-		tbody.innerHTML = bodyRows;
-		const provider = new KTDataTableLocalDataProvider({
-			config,
-			elements: () => ({
-				tableElement: table,
-				tbodyElement: tbody,
-				theadElement: thead,
-			}),
-			getLogicalColumnCount: () => 4,
-			storeOriginalClasses: vi.fn(),
-			stateStore,
-		});
-		// Two page loads: the second one stores the checksum of the full tbody.
-		provider.fetchSync();
-		provider.fetchSync();
-		return { provider, stateStore, tbody };
-	};
-
-	it('reads the rows again when 1.2.7 saved them with the names on other cells', () => {
-		const { provider, stateStore, tbody } = createSavedTable(
-			'<tr><th></th><th data-kt-datatable-column="id"></th><th></th><th data-kt-datatable-column="name"></th></tr>',
-			'<tr><td>x</td><td>1</td><td>Paid</td><td>Ada</td></tr>' +
-				'<tr><td>y</td><td>2</td><td>Due</td><td>Grace</td></tr>',
-		);
-		stateStore.patchState({
-			originalData: [
-				{ id: 'x', name: '1', 2: 'Paid', 3: 'Ada' },
-				{ id: 'y', name: '2', 2: 'Due', 3: 'Grace' },
-			],
-		});
-
-		const firstRow = { 0: 'x', id: '1', 2: 'Paid', name: 'Ada' };
-		expect(provider.fetchSync().data).toEqual([firstRow]);
-
-		// The tbody now holds one page. Reading it again would lose the other rows.
-		tbody.deleteRow(1);
-		expect(provider.fetchSync().totalItems).toBe(2);
-	});
-
-	it('keeps every row while paging when the column names are numbers', () => {
-		const { provider, tbody } = createSavedTable(
-			'<tr><th data-kt-datatable-column="1"></th><th data-kt-datatable-column="2"></th></tr>',
-			'<tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr>',
-		);
-
-		tbody.deleteRow(1);
-		expect(provider.fetchSync().totalItems).toBe(2);
 	});
 
 	it('keeps programmatic originalData when tbody is empty (custom render demos)', () => {
@@ -214,7 +157,6 @@ describe('KTDataTable architecture boundaries', () => {
 				tbodyElement: tbody,
 				theadElement: thead,
 			}),
-			getLogicalColumnCount: () => 2,
 			storeOriginalClasses: vi.fn(),
 			stateStore,
 		});

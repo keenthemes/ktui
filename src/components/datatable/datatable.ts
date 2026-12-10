@@ -198,7 +198,6 @@ export class KTDataTable<T extends KTDataTableDataInterface>
 				tbodyElement: this._tbodyElement,
 				theadElement: this._theadElement,
 			}),
-			getLogicalColumnCount: this._getLogicalColumnCount.bind(this),
 			storeOriginalClasses: this._storeOriginalClasses.bind(this),
 			stateStore: this._stateStore,
 		});
@@ -627,6 +626,9 @@ export class KTDataTable<T extends KTDataTableDataInterface>
 			tableElement: this._tableElement,
 			theadElement: this._theadElement,
 		});
+		Array.from(this._tbodyElement.rows).forEach((row) => {
+			row.setAttribute('data-kt-datatable-drawn', 'true');
+		});
 		return this._tbodyElement;
 	}
 
@@ -706,7 +708,18 @@ export class KTDataTable<T extends KTDataTableDataInterface>
 	private _loadState(): KTDataTableStateInterface | null {
 		const ns = this._tableNamespace();
 		const saved = this._statePersistence.load(ns);
-		if (saved) this._stateStore.replaceState(saved);
+		if (saved) {
+			// The rows in the page are newer than the saved ones, unless KtUI drew them:
+			// then the page only holds some of them (reinit, a cached page).
+			const isDrawn = Array.from(this._tbodyElement.rows).some((row) =>
+				row.hasAttribute('data-kt-datatable-drawn'),
+			);
+			if (!isDrawn) {
+				const { originalData, originalDataAttributes } = this.getState();
+				Object.assign(saved, { originalData, originalDataAttributes });
+			}
+			this._stateStore.replaceState(saved);
+		}
 		return saved;
 	}
 
