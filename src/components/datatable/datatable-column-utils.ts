@@ -9,6 +9,8 @@
  * table-renderer, and the main datatable class.
  */
 
+import { KTDataTableDataInterface } from './types';
+
 export interface ResolvedColumns {
 	/** All <th> elements from the thead */
 	allThs: HTMLTableCellElement[];
@@ -21,8 +23,8 @@ export interface ResolvedColumns {
 /**
  * Resolve column headers from a thead element.
  * Returns both the raw th list and the typed (data-kt-datatable-column) subset.
- * In a single header row every th is a column, named or not. Stacked header rows
- * also hold group headers, so there columnsByIndex prefers the ths with the attribute.
+ * In the only header row with names every th is a column, named or not. When names sit
+ * in several rows (grouped headers), the ths without one are group headers.
  */
 export function resolveColumns(
 	theadElement: HTMLTableSectionElement | null,
@@ -35,11 +37,36 @@ export function resolveColumns(
 		th.hasAttribute('data-kt-datatable-column'),
 	);
 
-	const hasStackedRows = (theadElement?.rows.length ?? 0) > 1;
-	const columnsByIndex =
-		hasStackedRows && typedThs.length > 0 ? typedThs : allThs;
+	const namedRows = new Set(typedThs.map((th) => th.parentElement));
+	let columnsByIndex = allThs;
+	if (namedRows.size === 1) {
+		columnsByIndex = allThs.filter((th) => namedRows.has(th.parentElement));
+	} else if (namedRows.size > 1) {
+		columnsByIndex = typedThs;
+	}
 
 	return { allThs, typedThs, columnsByIndex };
+}
+
+/**
+ * Count the cells of rows read from the page. Cells without a column name are stored by
+ * index, so the rows show when they have more or fewer cells than the header has ths.
+ */
+export function getCellCount(
+	{ typedThs, columnsByIndex }: ResolvedColumns,
+	rows: KTDataTableDataInterface[],
+): number {
+	const names = typedThs.map((th) =>
+		th.getAttribute('data-kt-datatable-column'),
+	);
+	const isCell = (index: number) =>
+		!names.includes(String(index)) && rows.some((row) => index in row);
+
+	let count = names.length > 0 ? columnsByIndex.length : 0;
+	while (isCell(count)) {
+		count++;
+	}
+	return count;
 }
 
 /**

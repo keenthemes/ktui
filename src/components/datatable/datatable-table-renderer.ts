@@ -12,7 +12,7 @@ import {
 	KTDataTableTableRenderer,
 	KTDataTableTableRendererInput,
 } from './datatable-contracts';
-import { resolveColumns } from './datatable-column-utils';
+import { getCellCount, resolveColumns } from './datatable-column-utils';
 
 export class KTDataTableDomTableRenderer<
 	T extends KTDataTableDataInterface,
@@ -125,13 +125,16 @@ export class KTDataTableDomTableRenderer<
 			return tbodyElement;
 		}
 
-		const { columnsByIndex: columnsToRender } = resolveColumns(
-			input.theadElement,
-		);
+		const columns = resolveColumns(input.theadElement);
+		const columnsToRender = columns.columnsByIndex;
+		// Rows from a server can hold fields that have no column.
+		const rowsFromPage = input.config.apiEndpoint
+			? []
+			: input.getState().originalData;
 		const logicalColumnCount =
-			columnsToRender.length > 0
-				? columnsToRender.length
-				: input.getLogicalColumnCount();
+			getCellCount(columns, rowsFromPage) ||
+			columnsToRender.length ||
+			input.getLogicalColumnCount();
 
 		input.data.forEach((item: T, rowIndex: number) => {
 			const row = document.createElement('tr');

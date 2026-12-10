@@ -47,13 +47,23 @@ describe('datatable-column-utils', () => {
 			expect(result.columnsByIndex).toEqual(result.allThs);
 		});
 
-		it('should prefer typedThs in stacked header rows, where the others are group headers', () => {
+		it('should keep every th of the only header row that has names', () => {
 			thead.innerHTML =
-				'<tr><th colspan="2">Group</th></tr>' +
-				'<tr><th data-kt-datatable-column="id"></th><th data-kt-datatable-column="name"></th></tr>';
+				'<tr><th colspan="3">Title</th></tr>' +
+				'<tr><th></th><th data-kt-datatable-column="id"></th><th></th></tr>' +
+				'<tr><th></th><th></th><th></th></tr>';
 
 			const result = resolveColumns(thead);
-			expect(result.allThs).toHaveLength(3);
+			expect(result.columnsByIndex).toEqual(Array.from(thead.rows[1].cells));
+		});
+
+		it('should prefer typedThs when names sit in several rows, where the others are group headers', () => {
+			thead.innerHTML =
+				'<tr><th rowspan="2" data-kt-datatable-column="id"></th><th colspan="2">Group</th></tr>' +
+				'<tr><th data-kt-datatable-column="first"></th><th data-kt-datatable-column="last"></th></tr>';
+
+			const result = resolveColumns(thead);
+			expect(result.allThs).toHaveLength(4);
 			expect(result.columnsByIndex).toEqual(result.typedThs);
 		});
 
