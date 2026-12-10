@@ -240,7 +240,7 @@ export class KTDataTableLocalDataProvider<
 		}
 
 		const { theadElement } = this.options.elements();
-		const { typedThs } = resolveColumns(theadElement);
+		const { typedThs, columnsByIndex } = resolveColumns(theadElement);
 
 		if (typedThs.length === 0) {
 			return (
@@ -257,6 +257,16 @@ export class KTDataTableLocalDataProvider<
 			dataColumnKeys.includes(name),
 		).length;
 
-		return typedColumnNames.length !== matchingTypedColumns;
+		// 1.2.7 put the names on the first cells. Rows it saved still hold the index
+		// of a column that has a name.
+		const hasNamesOnOtherCells = dataColumnKeys.some(
+			(key) =>
+				!typedColumnNames.includes(key) &&
+				columnsByIndex[Number(key)]?.getAttribute('data-kt-datatable-column'),
+		);
+
+		return (
+			typedColumnNames.length !== matchingTypedColumns || hasNamesOnOtherCells
+		);
 	}
 }
