@@ -38,19 +38,23 @@ describe('datatable-column-utils', () => {
 			expect(result.columnsByIndex).toHaveLength(0);
 		});
 
-		it('should prefer typedThs when only some have attributes', () => {
-			const tr = document.createElement('tr');
-			const th1 = document.createElement('th');
-			th1.setAttribute('data-kt-datatable-column', 'id');
-			tr.appendChild(th1);
-			tr.appendChild(document.createElement('th')); // no attribute (e.g. group header in multi-row)
-			thead.appendChild(tr);
+		it('should keep every th of a single header row when only some have attributes', () => {
+			thead.innerHTML =
+				'<tr><th></th><th data-kt-datatable-column="id"></th><th></th></tr>';
 
 			const result = resolveColumns(thead);
-			// Prefer typed ths — untyped ths are group headers in multi-row layouts
-			expect(result.allThs).toHaveLength(2);
 			expect(result.typedThs).toHaveLength(1);
-			expect(result.columnsByIndex).toHaveLength(1);
+			expect(result.columnsByIndex).toEqual(result.allThs);
+		});
+
+		it('should prefer typedThs in stacked header rows, where the others are group headers', () => {
+			thead.innerHTML =
+				'<tr><th colspan="2">Group</th></tr>' +
+				'<tr><th data-kt-datatable-column="id"></th><th data-kt-datatable-column="name"></th></tr>';
+
+			const result = resolveColumns(thead);
+			expect(result.allThs).toHaveLength(3);
+			expect(result.columnsByIndex).toEqual(result.typedThs);
 		});
 
 		it('should fall back to allThs when no ths have attributes', () => {

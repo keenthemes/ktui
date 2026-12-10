@@ -14,14 +14,15 @@ export interface ResolvedColumns {
 	allThs: HTMLTableCellElement[];
 	/** Only <th> elements that have data-kt-datatable-column attribute */
 	typedThs: HTMLTableCellElement[];
-	/** The column list to use for rendering: typedThs if all ths have the attr, else allThs */
+	/** The column list to use for rendering: one <th> per column */
 	columnsByIndex: HTMLTableCellElement[];
 }
 
 /**
  * Resolve column headers from a thead element.
  * Returns both the raw th list and the typed (data-kt-datatable-column) subset.
- * When some ths lack the attribute, columnsByIndex falls back to all ths by index.
+ * In a single header row every th is a column, named or not. Stacked header rows
+ * also hold group headers, so there columnsByIndex prefers the ths with the attribute.
  */
 export function resolveColumns(
 	theadElement: HTMLTableSectionElement | null,
@@ -34,7 +35,9 @@ export function resolveColumns(
 		th.hasAttribute('data-kt-datatable-column'),
 	);
 
-	const columnsByIndex = typedThs.length > 0 ? typedThs : allThs;
+	const hasStackedRows = (theadElement?.rows.length ?? 0) > 1;
+	const columnsByIndex =
+		hasStackedRows && typedThs.length > 0 ? typedThs : allThs;
 
 	return { allThs, typedThs, columnsByIndex };
 }
