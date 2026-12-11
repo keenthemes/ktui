@@ -123,6 +123,29 @@ describe('KTDataTableDomTableRenderer', () => {
 			const tbody = renderer.render(input as never);
 			expect(tbody.rows[0].cells.length).toBe(2);
 		});
+
+		it('draws no cell for a field without a column', () => {
+			const data = [{ name: 'Alice', age: '30', email: 'a@example.com' }];
+			const input = createRendererInput({
+				data,
+				getState: () => ({ originalData: data }),
+			});
+
+			const tbody = renderer.render(input as never);
+			expect(tbody.rows[0].cells.length).toBe(2);
+		});
+
+		it('draws one cell per header for rows from a server', () => {
+			const input = createRendererInput({
+				config: { apiEndpoint: '/api/users' },
+				data: [['Alice', '30', 'hidden']],
+				getState: () => ({ originalData: [{ 0: 'saved', 1: '', 2: '' }] }),
+			});
+			input.theadElement.innerHTML = '<tr><th>Name</th><th>Age</th></tr>';
+
+			const tbody = renderer.render(input as never);
+			expect(tbody.rows[0].cells.length).toBe(2);
+		});
 	});
 
 	describe('render with configured columns', () => {

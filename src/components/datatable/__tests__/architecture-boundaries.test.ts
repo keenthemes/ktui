@@ -116,7 +116,6 @@ describe('KTDataTable architecture boundaries', () => {
 				tbodyElement: tbody,
 				theadElement: thead,
 			}),
-			getLogicalColumnCount: () => 2,
 			storeOriginalClasses: vi.fn(),
 			stateStore,
 		});
@@ -158,7 +157,6 @@ describe('KTDataTable architecture boundaries', () => {
 				tbodyElement: tbody,
 				theadElement: thead,
 			}),
-			getLogicalColumnCount: () => 2,
 			storeOriginalClasses: vi.fn(),
 			stateStore,
 		});

@@ -29,7 +29,6 @@ export interface KTDataTableStateInterface {
 	originalData: KTDataTableDataInterface[];
 	originalDataAttributes: KTDataTableAttributeInterface[];
 	_contentChecksum?: string;
-	_configChecksum?: string;
 }
 
 /**

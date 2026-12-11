@@ -45,7 +45,6 @@ const FILTER_MATCHERS: Record<string, FilterMatcher> = {
 interface KTDataTableLocalProviderOptions {
 	config: KTDataTableConfigInterface;
 	elements: () => KTDataTableLocalProviderElements;
-	getLogicalColumnCount: () => number;
 	storeOriginalClasses: () => void;
 	stateStore: KTDataTableStateStore;
 }
@@ -69,10 +68,7 @@ export class KTDataTableLocalDataProvider<
 		if (
 			!this.options.elements().tableElement ||
 			originalData === undefined ||
-			(!skipDomInvalidation &&
-				(this.tableConfigInvalidate() ||
-					this.localTableHeaderInvalidate() ||
-					this.localTableContentInvalidate()))
+			(!skipDomInvalidation && this.localTableContentInvalidate())
 		) {
 			const { originalData, originalDataAttributes } =
 				this.localExtractTableContent();
@@ -130,7 +126,9 @@ export class KTDataTableLocalDataProvider<
 		}
 
 		if (data?.length > 0) {
-			const startIndex = (page - 1) * pageSize;
+			// The saved page may be gone when the list got shorter.
+			const lastPage = Math.ceil(data.length / pageSize);
+			const startIndex = (Math.min(page, lastPage) - 1) * pageSize;
 			const endIndex = startIndex + pageSize;
 			data = data.slice(startIndex, endIndex) as T[];
 		}
@@ -179,22 +177,6 @@ export class KTDataTableLocalDataProvider<
 		return false;
 	}
 
-	private tableConfigInvalidate(): boolean {
-		const { _state, ...restConfig } = this.options.config;
-		const checksum: string = KTUtils.checksum(JSON.stringify(restConfig));
-		const previousChecksum = _state?._configChecksum ?? '';
-
-		if (previousChecksum !== checksum) {
-			this.options.stateStore.patchState({ _configChecksum: checksum });
-			// First load skips this check (originalData === undefined). On the first
-			// pagination fetch, previousChecksum is still empty — record it but do
-			// not re-extract from the paginated DOM (that would shrink originalData).
-			return previousChecksum !== '';
-		}
-
-		return false;
-	}
-
 	private localExtractTableContent(): {
 		originalData: T[];
 		originalDataAttributes: KTDataTableAttributeInterface[];
@@ -231,32 +213,5 @@ export class KTDataTableLocalDataProvider<
 		});
 
 		return { originalData, originalDataAttributes };
-	}
-
-	private localTableHeaderInvalidate(): boolean {
-		const { originalData } = this.options.stateStore.getState();
-		if (!originalData?.length) {
-			return false;
-		}
-
-		const { theadElement } = this.options.elements();
-		const { typedThs } = resolveColumns(theadElement);
-
-		if (typedThs.length === 0) {
-			return (
-				this.options.getLogicalColumnCount() !==
-				Object.keys(originalData[0]).length
-			);
-		}
-
-		const typedColumnNames = typedThs
-			.map((th) => th.getAttribute('data-kt-datatable-column'))
-			.filter((name): name is string => Boolean(name));
-		const dataColumnKeys = Object.keys(originalData[0]);
-		const matchingTypedColumns = typedColumnNames.filter((name) =>
-			dataColumnKeys.includes(name),
-		).length;
-
-		return typedColumnNames.length !== matchingTypedColumns;
 	}
 }

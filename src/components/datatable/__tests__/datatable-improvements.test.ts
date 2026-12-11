@@ -88,7 +88,6 @@ function createProviderWithDomData(
 			tbodyElement: tbody,
 			theadElement: thead,
 		}),
-		getLogicalColumnCount: () => columns.length,
 		storeOriginalClasses: vi.fn(),
 		stateStore: store,
 	});

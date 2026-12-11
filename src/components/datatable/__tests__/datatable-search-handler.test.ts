@@ -27,7 +27,7 @@ describe('createSearchHandler', () => {
 		const onSearch = vi.fn();
 		const handler = createSearchHandler();
 
-		handler.attach('test-table', undefined, 300, onSearch);
+		handler.attach(['test-table'], undefined, 300, onSearch);
 
 		input.value = 'test';
 		input.dispatchEvent(new Event('keyup'));
@@ -36,7 +36,7 @@ describe('createSearchHandler', () => {
 		vi.advanceTimersByTime(300);
 		expect(onSearch).toHaveBeenCalledWith('test');
 
-		handler.detach('test-table');
+		handler.detach();
 		vi.useRealTimers();
 	});
 
@@ -46,8 +46,8 @@ describe('createSearchHandler', () => {
 		const onSearch = vi.fn();
 		const handler = createSearchHandler();
 
-		handler.attach('test-table', undefined, 300, onSearch);
-		handler.detach('test-table');
+		handler.attach(['test-table'], undefined, 300, onSearch);
+		handler.detach();
 
 		input.value = 'test';
 		input.dispatchEvent(new Event('keyup'));
@@ -64,7 +64,7 @@ describe('createSearchHandler', () => {
 		const onSearch = vi.fn();
 		const handler = createSearchHandler();
 
-		handler.attach('test-table', undefined, 300, onSearch);
+		handler.attach(['test-table'], undefined, 300, onSearch);
 
 		// Fire multiple keyup events rapidly
 		for (const val of ['t', 'te', 'tes', 'test']) {
@@ -80,7 +80,7 @@ describe('createSearchHandler', () => {
 		expect(onSearch).toHaveBeenCalledTimes(1);
 		expect(onSearch).toHaveBeenCalledWith('test');
 
-		handler.detach('test-table');
+		handler.detach();
 		vi.useRealTimers();
 	});
 
@@ -88,18 +88,18 @@ describe('createSearchHandler', () => {
 		const input = createSearchInput('test-table');
 		const handler = createSearchHandler();
 
-		handler.attach('test-table', 'previous search', 300, vi.fn());
+		handler.attach(['test-table'], 'previous search', 300, vi.fn());
 		expect(input.value).toBe('previous search');
 
-		handler.detach('test-table');
+		handler.detach();
 	});
 
 	it('should handle missing search element gracefully', () => {
 		const handler = createSearchHandler();
 		expect(() =>
-			handler.attach('nonexistent', undefined, 300, vi.fn()),
+			handler.attach(['nonexistent'], undefined, 300, vi.fn()),
 		).not.toThrow();
-		expect(() => handler.detach('nonexistent')).not.toThrow();
+		expect(() => handler.detach()).not.toThrow();
 	});
 
 	it('should replace existing debounced listener on re-attach', () => {
@@ -109,8 +109,8 @@ describe('createSearchHandler', () => {
 		const onSearch2 = vi.fn();
 		const handler = createSearchHandler();
 
-		handler.attach('test-table', undefined, 300, onSearch1);
-		handler.attach('test-table', undefined, 300, onSearch2);
+		handler.attach(['test-table'], undefined, 300, onSearch1);
+		handler.attach(['test-table'], undefined, 300, onSearch2);
 
 		input.value = 'test';
 		input.dispatchEvent(new Event('keyup'));
@@ -120,7 +120,43 @@ describe('createSearchHandler', () => {
 		expect(onSearch1).not.toHaveBeenCalled();
 		expect(onSearch2).toHaveBeenCalledWith('test');
 
-		handler.detach('test-table');
+		handler.detach();
+		vi.useRealTimers();
+	});
+
+	it('should fall back to the next id when the first has no search element', () => {
+		vi.useFakeTimers();
+		const input = createSearchInput('root-id');
+		const onSearch = vi.fn();
+		const handler = createSearchHandler();
+
+		handler.attach(['table-id', 'root-id'], undefined, 300, onSearch);
+
+		input.value = 'test';
+		input.dispatchEvent(new Event('keyup'));
+		vi.advanceTimersByTime(300);
+		expect(onSearch).toHaveBeenCalledWith('test');
+
+		handler.detach();
+		vi.useRealTimers();
+	});
+
+	it('should detach from the attached element even if the DOM changed', () => {
+		vi.useFakeTimers();
+		const rootInput = createSearchInput('root-id');
+		const onSearch = vi.fn();
+		const handler = createSearchHandler();
+
+		handler.attach(['table-id', 'root-id'], undefined, 300, onSearch);
+		// A box for the first id appears after attach
+		createSearchInput('table-id');
+		handler.detach();
+
+		rootInput.value = 'test';
+		rootInput.dispatchEvent(new Event('keyup'));
+		vi.advanceTimersByTime(300);
+		expect(onSearch).not.toHaveBeenCalled();
+
 		vi.useRealTimers();
 	});
 });

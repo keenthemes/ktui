@@ -87,6 +87,28 @@ describe('KTDataTableDomPaginationRenderer', () => {
 			expect(sizeEl.options[2].value).toBe('25');
 		});
 
+		it('marks the current page size with the selected attribute, which KTSelect reads', () => {
+			const container = createPaginationDOM();
+			const sizeEl = container.querySelector(
+				'[data-kt-datatable-size]',
+			) as HTMLSelectElement;
+
+			renderer.render({
+				config: createConfig({ pageSizes: [5, 10, 25] }),
+				dataLength: 50,
+				sizeElement: sizeEl,
+				state: createState({ pageSize: 10 }),
+				reloadPageSize: vi.fn(),
+				paginateData: vi.fn(),
+			} as never);
+
+			const marked = sizeEl.querySelectorAll('option[selected]');
+			expect(Array.from(marked, (o) => (o as HTMLOptionElement).value)).toEqual(
+				['10'],
+			);
+			expect(sizeEl.value).toBe('10');
+		});
+
 		it('uses DEFAULT_PAGE_SIZES when config.pageSizes is undefined', () => {
 			const container = createPaginationDOM();
 			const sizeEl = container.querySelector(

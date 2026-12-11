@@ -60,7 +60,9 @@ export class KTDataTableDomPaginationRenderer implements KTDataTablePaginationRe
 			const option = document.createElement('option') as HTMLOptionElement;
 			option.value = String(size);
 			option.text = String(size);
-			option.selected = input.state.pageSize === size;
+			// KTSelect reads the selected attribute, which only defaultSelected sets.
+			option.defaultSelected = input.state.pageSize === size;
+			option.selected = option.defaultSelected;
 			return option;
 		});
 

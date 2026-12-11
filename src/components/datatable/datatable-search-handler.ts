@@ -14,19 +14,27 @@ type SearchElementWithDebounce = HTMLInputElement & {
 
 export interface KTDataTableSearchHandler {
 	attach(
-		tableId: string,
+		tableIds: string[],
 		currentSearch: string | object | undefined,
 		delay: number,
 		onSearch: (query: string) => void,
 	): void;
-	detach(tableId: string): void;
+	detach(): void;
 }
 
 export function createSearchHandler(): KTDataTableSearchHandler {
-	function findSearchElement(tableId: string): HTMLInputElement | null {
-		return document.querySelector<HTMLInputElement>(
-			`[data-kt-datatable-search="#${tableId}"]`,
-		);
+	// Kept so detach() unbinds this box even if the DOM changed since attach().
+	let boundElement: SearchElementWithDebounce | null = null;
+
+	// The first id with a matching search box wins.
+	function findSearchElement(tableIds: string[]): HTMLInputElement | null {
+		for (const tableId of tableIds) {
+			const element = document.querySelector<HTMLInputElement>(
+				`[data-kt-datatable-search="#${tableId}"]`,
+			);
+			if (element) return element;
+		}
+		return null;
 	}
 
 	function asSearchElementWithDebounce(
@@ -51,12 +59,13 @@ export function createSearchHandler(): KTDataTableSearchHandler {
 	}
 
 	function attach(
-		tableId: string,
+		tableIds: string[],
 		currentSearch: string | object | undefined,
 		delay: number,
 		onSearch: (query: string) => void,
 	): void {
-		const searchElement = findSearchElement(tableId);
+		detach();
+		const searchElement = findSearchElement(tableIds);
 		if (!searchElement) return;
 
 		// Restore search value from state
@@ -80,15 +89,14 @@ export function createSearchHandler(): KTDataTableSearchHandler {
 
 		el._debouncedSearch = debouncedSearch;
 		searchElement.addEventListener('keyup', debouncedSearch);
+		boundElement = el;
 	}
 
-	function detach(tableId: string): void {
-		const searchElement = findSearchElement(tableId);
-		if (!searchElement) return;
-
-		const el = asSearchElementWithDebounce(searchElement);
-		if (el._debouncedSearch) {
-			searchElement.removeEventListener('keyup', el._debouncedSearch);
+	function detach(): void {
+		const el = boundElement;
+		boundElement = null;
+		if (el?._debouncedSearch) {
+			el.removeEventListener('keyup', el._debouncedSearch);
 			delete el._debouncedSearch;
 		}
 	}
